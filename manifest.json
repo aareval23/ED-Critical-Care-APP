@@ -1,0 +1,34 @@
+{
+  "name": "ESI Triage Tool",
+  "short_name": "ESI Triage",
+  "description": "Emergency Severity Index 5-Level Triage Assessment Tool for ED nurses and physicians",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0e1a",
+  "theme_color": "#0f172a",
+  "categories": ["medical", "health"],
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "New Patient Assessment",
+      "short_name": "New Patient",
+      "description": "Start a fresh triage assessment",
+      "url": "."
+    }
+  ]
+}

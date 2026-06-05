@@ -1,0 +1,2274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ESI Triage Tool</title>
+
+<!-- PWA -->
+<meta name="theme-color" content="#0f172a" id="theme-color-meta">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ESI Triage">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="ESI Triage">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --surface3: #1f2d45;
+    --border: #2a3a55;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --text-dim: #94a3b8;
+    --accent: #38bdf8;
+    --accent2: #0ea5e9;
+    --level1: #ef4444;
+    --level2: #f97316;
+    --level3: #eab308;
+    --level4: #22c55e;
+    --level5: #3b82f6;
+    --critical: #dc2626;
+    --warning: #d97706;
+    --normal: #16a34a;
+    --header-bg1: #0f172a;
+    --header-bg2: #1e293b;
+    --header-title: #fff;
+  }
+
+  :root.light {
+    --bg: #f0f4f8;
+    --surface: #ffffff;
+    --surface2: #e8eef5;
+    --surface3: #dde6f0;
+    --border: #c5d3e0;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --text-dim: #475569;
+    --accent: #0284c7;
+    --accent2: #0369a1;
+    --level1: #dc2626;
+    --level2: #ea580c;
+    --level3: #ca8a04;
+    --level4: #16a34a;
+    --level5: #2563eb;
+    --critical: #b91c1c;
+    --warning: #c2410c;
+    --normal: #15803d;
+    --header-bg1: #1e3a5f;
+    --header-bg2: #1e40af;
+    --header-title: #ffffff;
+  }
+
+  /* THEME TOGGLE */
+  .theme-select-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .theme-select-wrap label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.5);
+    white-space: nowrap;
+  }
+
+  #theme-select {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 6px;
+    color: #fff;
+    padding: 5px 28px 5px 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    width: auto;
+    cursor: pointer;
+    transition: background 0.2s;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23ffffff' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
+
+  #theme-select:hover { background-color: rgba(255,255,255,0.18); }
+  #theme-select:focus { outline: none; border-color: rgba(255,255,255,0.5); }
+  #theme-select option { background: #1e293b; color: #fff; }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 13px;
+    /* Safe area insets for notched phones */
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, var(--header-bg1) 0%, var(--header-bg2) 100%);
+    border-bottom: 2px solid var(--accent);
+    padding: 12px 20px;
+    padding-top: calc(12px + env(safe-area-inset-top));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .header-icon {
+    width: 40px;
+    height: 40px;
+    background: var(--level1);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+    box-shadow: 0 0 16px rgba(239,68,68,0.4);
+  }
+
+  .header-title {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: var(--header-title);
+  }
+
+  .header-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    margin-top: 2px;
+  }
+
+  .clock {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  /* MAIN LAYOUT */
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 12px;
+    padding: 12px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .left-col { display: flex; flex-direction: column; gap: 12px; }
+  .right-col { display: flex; flex-direction: column; gap: 12px; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    background: var(--surface2);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .card-header-icon {
+    font-size: 14px;
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .card-body { padding: 12px 14px; }
+
+  /* ESI LEVEL DISPLAY */
+  .level-display {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 16px;
+    background: var(--surface);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .level-badge {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    border: 3px solid currentColor;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .level-badge::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+    opacity: 0.1;
+  }
+
+  .level-badge .level-num { font-size: 32px; line-height: 1; }
+  .level-badge .level-label { font-size: 8px; letter-spacing: 0.1em; margin-top: 2px; }
+
+  .level-1 { color: var(--level1); box-shadow: 0 0 24px rgba(239,68,68,0.5); }
+  .level-2 { color: var(--level2); box-shadow: 0 0 24px rgba(249,115,22,0.5); }
+  .level-3 { color: var(--level3); box-shadow: 0 0 24px rgba(234,179,8,0.4); }
+  .level-4 { color: var(--level4); box-shadow: 0 0 20px rgba(34,197,94,0.4); }
+  .level-5 { color: var(--level5); box-shadow: 0 0 20px rgba(59,130,246,0.4); }
+  .level-none { color: var(--text-muted); }
+
+  .level-info { flex: 1; }
+  .level-title { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+  .level-desc { font-size: 12px; color: var(--text-dim); line-height: 1.5; }
+  .level-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    margin-top: 6px;
+    padding: 3px 8px;
+    background: rgba(56,189,248,0.1);
+    border-radius: 4px;
+    display: inline-block;
+  }
+
+  /* FORM ELEMENTS */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .form-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  select, input[type="text"], input[type="number"] {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 7px 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 16px; /* 16px prevents iOS auto-zoom */
+    width: 100%;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+  }
+
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+  }
+
+  select:focus, input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(56,189,248,0.15);
+  }
+
+  select.abnormal, input.abnormal {
+    border-color: var(--level1) !important;
+    background-color: rgba(239,68,68,0.08) !important;
+    box-shadow: 0 0 0 2px rgba(239,68,68,0.15) !important;
+  }
+
+  select.warning-val, input.warning-val {
+    border-color: var(--level2) !important;
+    background-color: rgba(249,115,22,0.08) !important;
+    box-shadow: 0 0 0 2px rgba(249,115,22,0.15) !important;
+  }
+
+  select.normal-val, input.normal-val {
+    border-color: var(--level4) !important;
+    background-color: rgba(34,197,94,0.05) !important;
+  }
+
+  /* VITALS */
+  .vitals-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .vital-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    transition: all 0.2s;
+  }
+
+  .vital-card.crit {
+    border-color: var(--level1);
+    background: rgba(239,68,68,0.08);
+    animation: pulse-red 2s infinite;
+  }
+
+  .vital-card.warn {
+    border-color: var(--level2);
+    background: rgba(249,115,22,0.07);
+  }
+
+  .vital-card.ok {
+    border-color: var(--normal);
+    background: rgba(34,197,94,0.05);
+  }
+
+  @keyframes pulse-red {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); }
+    50% { box-shadow: 0 0 0 4px rgba(239,68,68,0.1); }
+  }
+
+  .vital-name {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .vital-input-row {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .vital-input {
+    flex: 1;
+    background: var(--surface3) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 5px;
+    color: var(--text);
+    padding: 5px 7px;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 16px !important; /* 16px prevents iOS auto-zoom */
+    font-weight: 700;
+    width: 100%;
+  }
+
+  .vital-normal {
+    font-size: 9px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .vital-status {
+    font-size: 10px;
+    font-weight: 700;
+    margin-top: 2px;
+    height: 14px;
+  }
+
+  .vital-status.crit { color: var(--level1); }
+  .vital-status.warn { color: var(--level2); }
+  .vital-status.ok { color: var(--normal); }
+
+  /* CRITICAL FLAGS */
+  .flag-list { display: flex; flex-direction: column; gap: 4px; }
+
+  .flag-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 10px;
+    background: var(--surface2);
+    border-radius: 6px;
+    border-left: 3px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+    min-height: 44px; /* touch target */
+  }
+
+  .flag-item:hover { background: var(--surface3); }
+
+  .flag-item.level1 { border-left-color: var(--level1); }
+  .flag-item.level2 { border-left-color: var(--level2); }
+
+  .flag-item input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--level1);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .flag-text { font-size: 11px; flex: 1; line-height: 1.3; }
+  .flag-level {
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 5px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .flag-level.l1 { background: var(--level1); color: #fff; }
+  .flag-level.l2 { background: var(--level2); color: #fff; }
+
+  /* ACUITY RESULT */
+  .acuity-result {
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    border: 2px solid var(--border);
+    transition: all 0.3s ease;
+  }
+
+  .acuity-result.l1 { border-color: var(--level1); background: rgba(239,68,68,0.1); }
+  .acuity-result.l2 { border-color: var(--level2); background: rgba(249,115,22,0.1); }
+  .acuity-result.l3 { border-color: var(--level3); background: rgba(234,179,8,0.08); }
+  .acuity-result.l4 { border-color: var(--level4); background: rgba(34,197,94,0.08); }
+  .acuity-result.l5 { border-color: var(--level5); background: rgba(59,130,246,0.08); }
+
+  .acuity-num {
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .acuity-label { font-size: 14px; font-weight: 700; margin: 4px 0; }
+  .acuity-action { font-size: 11px; color: var(--text-dim); line-height: 1.5; }
+
+  /* RESOURCES */
+  .resource-counter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 12px;
+    background: var(--surface2);
+    border-radius: 8px;
+  }
+
+  .resource-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface3);
+    color: var(--text);
+    font-size: 22px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    font-weight: 700;
+  }
+
+  .resource-btn:hover { background: var(--accent); border-color: var(--accent); color: #000; }
+
+  .resource-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--accent);
+    min-width: 40px;
+    text-align: center;
+  }
+
+  .resource-label { font-size: 10px; color: var(--text-muted); text-align: center; margin-top: 4px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+
+  .resource-hint { font-size: 10px; color: var(--text-dim); text-align: center; margin-top: 6px; line-height: 1.4; }
+
+  /* ALERTS */
+  .alert {
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    line-height: 1.4;
+    display: none;
+  }
+
+  .alert.show { display: flex; }
+  .alert.critical { background: rgba(239,68,68,0.15); border: 1px solid var(--level1); color: #fca5a5; }
+  .alert.warning { background: rgba(249,115,22,0.12); border: 1px solid var(--level2); color: #fdba74; }
+  .alert.info { background: rgba(56,189,248,0.1); border: 1px solid var(--accent); color: var(--accent); }
+
+  /* QUICK REF */
+  .quick-ref-grid { display: flex; flex-direction: column; gap: 6px; }
+
+  .ref-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 7px 10px;
+    background: var(--surface2);
+    border-radius: 6px;
+    border-left: 3px solid var(--border);
+  }
+
+  .ref-row.l1 { border-left-color: var(--level1); }
+  .ref-row.l2 { border-left-color: var(--level2); }
+  .ref-row.l3 { border-left-color: var(--level3); }
+
+  .ref-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 800;
+    font-size: 14px;
+    min-width: 18px;
+  }
+
+  .ref-num.c1 { color: var(--level1); }
+  .ref-num.c2 { color: var(--level2); }
+  .ref-num.c3 { color: var(--level3); }
+
+  .ref-text { font-size: 10px; line-height: 1.5; color: var(--text-dim); }
+
+  /* RESET BTN */
+  .btn-reset {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .btn-reset:hover { background: var(--surface3); border-color: var(--accent); color: var(--accent); }
+
+  /* VITAL RANGE LEGEND */
+  .range-table { width: 100%; border-collapse: collapse; }
+  .range-table th {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 700;
+    padding: 4px 6px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .range-table td {
+    font-size: 10px;
+    padding: 5px 6px;
+    border-bottom: 1px solid rgba(42,58,85,0.5);
+    font-family: 'JetBrains Mono', monospace;
+    vertical-align: middle;
+  }
+
+  .range-table tr:last-child td { border-bottom: none; }
+
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
+  }
+
+  .dot.crit { background: var(--level1); }
+  .dot.warn { background: var(--level2); }
+  .dot.ok { background: var(--normal); }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 8px 0;
+  }
+
+  /* SECTION TAG */
+  .section-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 2px 6px;
+    background: var(--surface3);
+    border-radius: 3px;
+    margin-bottom: 8px;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* LIGHT MODE OVERRIDES */
+  :root.light .vital-card.crit { background: rgba(220,38,38,0.07); }
+  :root.light .vital-card.warn { background: rgba(234,88,12,0.07); }
+  :root.light .vital-card.ok  { background: rgba(22,163,74,0.06); }
+  :root.light .alert.critical { background: rgba(220,38,38,0.08); color: #991b1b; }
+  :root.light .alert.warning  { background: rgba(234,88,12,0.08); color: #9a3412; }
+  :root.light .alert.info     { background: rgba(2,132,199,0.08); color: #075985; }
+  :root.light .highlight-flag { background: rgba(220,38,38,0.07); border-color: rgba(220,38,38,0.25); color: #991b1b; }
+  :root.light .range-table td[style*="fca5a5"] { color: #b91c1c !important; }
+  :root.light .range-table td[style*="fdba74"] { color: #c2410c !important; }
+  :root.light .range-table td[style*="86efac"] { color: #15803d !important; }
+  :root.light select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+  :root.light .acuity-result.l1 { background: rgba(220,38,38,0.08); }
+  :root.light .acuity-result.l2 { background: rgba(234,88,12,0.08); }
+  :root.light .acuity-result.l3 { background: rgba(202,138,4,0.07); }
+  :root.light .acuity-result.l4 { background: rgba(22,163,74,0.07); }
+  :root.light .acuity-result.l5 { background: rgba(37,99,235,0.07); }
+  :root.light .ref-text { color: #334155; }
+  :root.light .resource-hint { color: #475569; }
+  :root.light .btn-reset { color: #475569; }
+  :root.light .btn-reset:hover { color: var(--accent); }
+
+  /* RESPONSIVE — tablet */
+  @media (max-width: 900px) {
+    .main { grid-template-columns: 1fr; }
+    .vitals-grid { grid-template-columns: 1fr 1fr 1fr; }
+  }
+
+  /* RESPONSIVE — phone */
+  @media (max-width: 540px) {
+    .header { padding: 10px 14px; padding-top: calc(10px + env(safe-area-inset-top)); }
+    .header-title { font-size: 15px; }
+    .header-sub { display: none; }
+    .header-icon { width: 34px; height: 34px; font-size: 17px; }
+    .clock { font-size: 17px; }
+    .theme-select-wrap label { display: none; }
+
+    .main { padding: 8px; gap: 8px; }
+
+    .form-grid { grid-template-columns: 1fr; }
+    .form-grid-3 { grid-template-columns: 1fr 1fr; }
+    .vitals-grid { grid-template-columns: 1fr 1fr; }
+    .befast-grid { grid-template-columns: 1fr 1fr; }
+
+    .acuity-num { font-size: 44px; }
+    .acuity-label { font-size: 13px; }
+
+    .card-body { padding: 10px 12px; }
+  }
+
+  @media (max-width: 380px) {
+    .befast-grid { grid-template-columns: 1fr; }
+    .form-grid-3 { grid-template-columns: 1fr; }
+  }
+
+  .highlight-flag {
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-top: 8px;
+    font-size: 11px;
+    color: #fca5a5;
+    display: none;
+  }
+
+  .highlight-flag.show { display: block; }
+
+  .tag-pill {
+    display: inline-block;
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-weight: 700;
+    margin-left: 4px;
+    vertical-align: middle;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .tag-immediate { background: var(--level1); color: #fff; }
+  .tag-emergent { background: var(--level2); color: #fff; }
+
+  /* BE-FAST */
+  .befast-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .befast-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    transition: all 0.2s;
+  }
+
+  .befast-item.positive {
+    border-color: var(--level1);
+    background: rgba(239,68,68,0.08);
+    animation: pulse-red 2s infinite;
+  }
+
+  :root.light .befast-item.positive {
+    background: rgba(220,38,38,0.07);
+    border-color: var(--level1);
+  }
+
+  .befast-letter {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .befast-item.positive .befast-letter { color: var(--level1); }
+
+  .befast-word {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 2px 0 1px;
+    letter-spacing: 0.04em;
+  }
+
+  .befast-desc {
+    font-size: 9px;
+    color: var(--text-muted);
+    line-height: 1.4;
+    margin-bottom: 6px;
+  }
+
+  .befast-select {
+    width: 100%;
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    padding: 8px 24px 8px 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 10 7'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2364748b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    transition: border-color 0.2s;
+    min-height: 40px;
+  }
+
+  .befast-select:focus { outline: none; border-color: var(--accent); }
+  .befast-select.pos { border-color: var(--level1) !important; color: var(--level1); font-weight: 700; }
+  .befast-select.neg { border-color: var(--level4) !important; }
+
+  .befast-result {
+    margin-top: 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    transition: all 0.3s;
+    line-height: 1.5;
+  }
+
+  .befast-result.stroke-alert {
+    border-color: var(--level1);
+    background: rgba(239,68,68,0.1);
+    color: #fca5a5;
+    animation: pulse-red 2s infinite;
+  }
+
+  :root.light .befast-result.stroke-alert {
+    background: rgba(220,38,38,0.08);
+    color: #991b1b;
+  }
+
+  .befast-result.possible {
+    border-color: var(--level2);
+    background: rgba(249,115,22,0.09);
+    color: #fdba74;
+  }
+
+  :root.light .befast-result.possible {
+    background: rgba(234,88,12,0.08);
+    color: #9a3412;
+  }
+
+  .befast-result.negative {
+    border-color: var(--level4);
+    background: rgba(34,197,94,0.06);
+    color: var(--level4);
+  }
+
+  .befast-lkw {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .befast-lkw label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .befast-lkw input[type="time"] {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 5px 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 600;
+    flex: 1;
+    width: 100%;
+    min-height: 40px;
+  }
+
+  .befast-lkw input[type="time"]:focus { outline: none; border-color: var(--accent); }
+
+  .lkw-elapsed {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: var(--surface3);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .lkw-elapsed.urgent { color: var(--level1); background: rgba(239,68,68,0.12); }
+  .lkw-elapsed.warning { color: var(--level2); background: rgba(249,115,22,0.12); }
+  .lkw-elapsed.ok { color: var(--level4); }
+
+  /* PWA INSTALL BANNER */
+  #install-banner {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--surface);
+    border-top: 2px solid var(--accent);
+    padding: 12px 16px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    display: none;
+    align-items: center;
+    gap: 12px;
+    z-index: 200;
+    box-shadow: 0 -4px 24px rgba(0,0,0,0.5);
+  }
+
+  #install-banner.visible { display: flex; }
+
+  .install-banner-icon {
+    font-size: 28px;
+    flex-shrink: 0;
+  }
+
+  .install-banner-text {
+    flex: 1;
+  }
+
+  .install-banner-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .install-banner-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .btn-install {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    padding: 9px 18px;
+    border-radius: 7px;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    min-height: 40px;
+    letter-spacing: 0.04em;
+  }
+
+  .btn-dismiss {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px 8px;
+    min-width: 36px;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    transition: background 0.2s;
+  }
+
+  .btn-dismiss:hover { background: var(--surface2); }
+
+  /* Nudge scroll content up when banner is showing */
+  body.show-install-banner .main {
+    padding-bottom: 80px;
+  }
+
+  /* iOS install hint */
+  #ios-hint {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--surface);
+    border-top: 2px solid var(--accent);
+    padding: 14px 16px;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 200;
+    box-shadow: 0 -4px 24px rgba(0,0,0,0.5);
+  }
+
+  #ios-hint.visible { display: flex; }
+
+  .ios-hint-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ios-hint-steps {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.7;
+  }
+
+  .ios-hint-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px 8px;
+  }
+</style>
+</head>
+<body>
+
+<!-- PWA INSTALL BANNER (Android / Desktop Chrome) -->
+<div id="install-banner" role="banner" aria-label="Install app">
+  <div class="install-banner-icon">🏥</div>
+  <div class="install-banner-text">
+    <div class="install-banner-title">Add ESI Triage to Home Screen</div>
+    <div class="install-banner-sub">Works offline · No app store needed</div>
+  </div>
+  <button class="btn-install" onclick="installApp()">Install</button>
+  <button class="btn-dismiss" onclick="dismissInstall()" aria-label="Dismiss">✕</button>
+</div>
+
+<!-- iOS INSTALL HINT -->
+<div id="ios-hint" role="banner">
+  <button class="ios-hint-close" onclick="dismissIosHint()" aria-label="Close">✕</button>
+  <div class="ios-hint-title">📱 Install on iPhone / iPad</div>
+  <div class="ios-hint-steps">
+    1. Tap the <strong>Share</strong> button (⬆ or ▢↑) in Safari<br>
+    2. Scroll down and tap <strong>"Add to Home Screen"</strong><br>
+    3. Tap <strong>"Add"</strong> — the app icon will appear on your home screen
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-left">
+    <div class="header-icon">🏥</div>
+    <div>
+      <div class="header-title">ESI TRIAGE TOOL</div>
+      <div class="header-sub">Emergency Severity Index · 5-Level System · ED Flowsheet</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:16px;">
+    <div class="theme-select-wrap">
+      <label for="theme-select">Theme</label>
+      <select id="theme-select" onchange="applyTheme(this.value)">
+        <option value="dark">🌙 Dark</option>
+        <option value="light">☀️ Light</option>
+      </select>
+    </div>
+    <div class="clock" id="clock">00:00:00</div>
+  </div>
+</div>
+
+<div class="main">
+  <!-- LEFT COLUMN -->
+  <div class="left-col">
+
+    <!-- CHIEF COMPLAINT & PATIENT -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-header-icon">📋</span>
+        <span class="card-title">Chief Complaint & Presentation</span>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Chief Complaint Category</label>
+            <select id="cc-category" onchange="updateCC()">
+              <option value="">— Select Category —</option>
+              <optgroup label="🔴 IMMEDIATE / HIGH RISK">
+                <option value="cardiac-arrest">Cardiac Arrest / Pulseless</option>
+                <option value="respiratory-arrest">Respiratory Arrest / Apnea</option>
+                <option value="stroke">Stroke Symptoms / Facial Droop / Slurred Speech</option>
+                <option value="stemi">Chest Pain — Suspected STEMI</option>
+                <option value="anaphylaxis">Anaphylaxis / Severe Allergic Reaction</option>
+                <option value="severe-sepsis">Sepsis / High Fever + Altered Mental Status</option>
+                <option value="overdose">Overdose / Unresponsive</option>
+                <option value="trauma-major">Major Trauma / MVC / GSW / Stab</option>
+                <option value="airway">Airway Compromise / Stridor / Angioedema</option>
+                <option value="hemorrhage">Uncontrolled Hemorrhage</option>
+                <option value="eclampsia">Eclampsia / Seizure in Pregnancy</option>
+              </optgroup>
+              <optgroup label="🟠 HIGH ACUITY">
+                <option value="chest-pain-gen">Chest Pain (general)</option>
+                <option value="dyspnea">Shortness of Breath / Dyspnea</option>
+                <option value="syncope">Syncope / Near-Syncope</option>
+                <option value="altered-ms">Altered Mental Status / Confusion</option>
+                <option value="severe-pain">Severe Pain (>7/10)</option>
+                <option value="headache-thunder">Thunderclap Headache / Worst HA of Life</option>
+                <option value="abd-pain-severe">Severe Abdominal Pain</option>
+                <option value="gi-bleed">GI Bleed / Hematemesis / Melena</option>
+                <option value="limb-threat">Limb-Threatening Injury / Vascular</option>
+                <option value="psych-si">Suicidal Ideation / Active Threat to Self</option>
+              </optgroup>
+              <optgroup label="🟡 MODERATE ACUITY">
+                <option value="abd-pain-mod">Abdominal Pain (moderate)</option>
+                <option value="back-pain">Back Pain</option>
+                <option value="headache-mod">Headache (moderate)</option>
+                <option value="dizziness">Dizziness / Vertigo</option>
+                <option value="palpitations">Palpitations</option>
+                <option value="uti-pyelo">UTI / Flank Pain</option>
+                <option value="fracture-suspected">Suspected Fracture</option>
+                <option value="fever-adult">Fever (adult)</option>
+                <option value="pediatric-fever">Pediatric Fever</option>
+                <option value="laceration">Laceration requiring repair</option>
+              </optgroup>
+              <optgroup label="🟢 LOWER ACUITY">
+                <option value="uri">Upper Respiratory Infection / Cold</option>
+                <option value="ear-infection">Ear Pain / Ear Infection</option>
+                <option value="sore-throat">Sore Throat</option>
+                <option value="rash-minor">Rash (minor)</option>
+                <option value="minor-injury">Minor Injury / Sprain</option>
+                <option value="med-refill">Medication Refill / Prescription</option>
+                <option value="dental">Dental Pain (no swelling)</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Onset</label>
+            <select id="onset" onchange="calculateESI()">
+              <option value="">— Select —</option>
+              <option value="sudden">Sudden / Instantaneous</option>
+              <option value="acute">Acute (&lt;1 hr)</option>
+              <option value="hours">Hours (1–12 hrs)</option>
+              <option value="today">Today (&gt;12 hrs)</option>
+              <option value="days">Days</option>
+              <option value="weeks">Weeks or longer</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Pain Scale (0–10)</label>
+            <select id="pain-scale" onchange="calculateESI()">
+              <option value="">— Select —</option>
+              <option value="0">0 — None</option>
+              <option value="1">1–2 — Mild</option>
+              <option value="3">3–4 — Mild-Moderate</option>
+              <option value="5">5–6 — Moderate</option>
+              <option value="7">7–8 — Severe</option>
+              <option value="9">9–10 — Worst/Intolerable</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Level of Distress</label>
+            <select id="distress" onchange="calculateESI()">
+              <option value="">— Select —</option>
+              <option value="none">Comfortable / No Distress</option>
+              <option value="mild">Mild Distress</option>
+              <option value="moderate">Moderate Distress</option>
+              <option value="severe">Severe Distress / Anxious</option>
+              <option value="critical">Critical / Obtunded / Unconscious</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Mental Status / Orientation</label>
+            <select id="mental-status" onchange="calculateESI()">
+              <option value="">— Select —</option>
+              <option value="alert">Alert & Oriented x4</option>
+              <option value="confused">Confused / Disoriented</option>
+              <option value="altered">Altered — Combative / Agitated</option>
+              <option value="lethargic">Lethargic / Difficult to Arouse</option>
+              <option value="unconscious">Unresponsive / Unconscious</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Age Group</label>
+            <select id="age-group" onchange="calculateESI()">
+              <option value="">— Select —</option>
+              <option value="neonate">Neonate (0–28 days)</option>
+              <option value="infant">Infant (1–12 mo)</option>
+              <option value="toddler">Toddler (1–3 yrs)</option>
+              <option value="child">Child (3–12 yrs)</option>
+              <option value="teen">Adolescent (13–17)</option>
+              <option value="adult">Adult (18–64)</option>
+              <option value="elderly">Elderly (65+)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- CC Alert -->
+        <div class="highlight-flag" id="cc-alert"></div>
+
+      </div>
+    </div>
+
+    <!-- VITALS -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-header-icon">📊</span>
+        <span class="card-title">Vital Signs</span>
+      </div>
+      <div class="card-body">
+        <div class="vitals-grid">
+
+          <div class="vital-card" id="hr-card">
+            <div class="vital-name">❤️ Heart Rate</div>
+            <div class="vital-input-row">
+              <input class="vital-input" type="number" id="hr" placeholder="—" min="0" max="300" oninput="checkVitals()">
+              <span style="font-size:10px;color:var(--text-muted);">bpm</span>
+            </div>
+            <div class="vital-normal">Normal: 60–100</div>
+            <div class="vital-status" id="hr-status"></div>
+          </div>
+
+          <div class="vital-card" id="rr-card">
+            <div class="vital-name">🫁 Resp Rate</div>
+            <div class="vital-input-row">
+              <input class="vital-input" type="number" id="rr" placeholder="—" min="0" max="80" oninput="checkVitals()">
+              <span style="font-size:10px;color:var(--text-muted);">bpm</span>
+            </div>
+            <div class="vital-normal">Normal: 12–20</div>
+            <div class="vital-status" id="rr-status"></div>
+          </div>
+
+          <div class="vital-card" id="spo2-card">
+            <div class="vital-name">💨 SpO₂</div>
+            <div class="vital-input-row">
+              <input class="vital-input" type="number" id="spo2" placeholder="—" min="0" max="100" oninput="checkVitals()">
+              <span style="font-size:10px;color:var(--text-muted);">%</span>
+            </div>
+            <div class="vital-normal">Normal: ≥95%</div>
+            <div class="vital-status" id="spo2-status"></div>
+          </div>
+
+          <div class="vital-card" id="sbp-card">
+            <div class="vital-name">🩸 Sys BP</div>
+            <div class="vital-input-row">
+              <input class="vital-input" type="number" id="sbp" placeholder="—" min="0" max="300" oninput="checkVitals()">
+              <span style="font-size:10px;color:var(--text-muted);">mmHg</span>
+            </div>
+            <div class="vital-normal">Normal: 90–140</div>
+            <div class="vital-status" id="sbp-status"></div>
+          </div>
+
+          <div class="vital-card" id="temp-card">
+            <div class="vital-name">🌡️ Temp</div>
+            <div class="vital-input-row">
+              <input class="vital-input" type="number" id="temp" placeholder="—" step="0.1" oninput="checkVitals()">
+              <span style="font-size:10px;color:var(--text-muted);">°F</span>
+            </div>
+            <div class="vital-normal">Normal: 97–99°F</div>
+            <div class="vital-status" id="temp-status"></div>
+          </div>
+
+          <div class="vital-card" id="gcs-card">
+            <div class="vital-name">🧠 GCS</div>
+            <div class="vital-input-row">
+              <input class="vital-input" type="number" id="gcs" placeholder="—" min="3" max="15" oninput="checkVitals()">
+              <span style="font-size:10px;color:var(--text-muted)">/15</span>
+            </div>
+            <div class="vital-normal">Normal: 15 | &lt;8 = Critical</div>
+            <div class="vital-status" id="gcs-status"></div>
+          </div>
+
+        </div>
+
+        <!-- Vital alert -->
+        <div style="margin-top:10px;">
+          <div class="alert" id="vital-alert"></div>
+        </div>
+
+        <!-- Vital Reference Table -->
+        <div class="divider"></div>
+        <div class="section-tag">📋 Quick Vital Reference</div>
+        <table class="range-table">
+          <thead>
+            <tr>
+              <th>Vital</th>
+              <th><span class="dot crit"></span>Critical</th>
+              <th><span class="dot warn"></span>Abnormal</th>
+              <th><span class="dot ok"></span>Normal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="color:var(--text-dim);font-family:'Syne',sans-serif;font-size:10px;">HR</td>
+              <td style="color:#fca5a5;">&lt;40 or &gt;150</td>
+              <td style="color:#fdba74;">&lt;60 or &gt;100</td>
+              <td style="color:#86efac;">60–100</td>
+            </tr>
+            <tr>
+              <td style="color:var(--text-dim);font-family:'Syne',sans-serif;font-size:10px;">RR</td>
+              <td style="color:#fca5a5;">&lt;8 or &gt;30</td>
+              <td style="color:#fdba74;">&lt;12 or &gt;20</td>
+              <td style="color:#86efac;">12–20</td>
+            </tr>
+            <tr>
+              <td style="color:var(--text-dim);font-family:'Syne',sans-serif;font-size:10px;">SpO₂</td>
+              <td style="color:#fca5a5;">&lt;90%</td>
+              <td style="color:#fdba74;">90–94%</td>
+              <td style="color:#86efac;">≥95%</td>
+            </tr>
+            <tr>
+              <td style="color:var(--text-dim);font-family:'Syne',sans-serif;font-size:10px;">SBP</td>
+              <td style="color:#fca5a5;">&lt;80 or &gt;200</td>
+              <td style="color:#fdba74;">&lt;90 or &gt;160</td>
+              <td style="color:#86efac;">90–140</td>
+            </tr>
+            <tr>
+              <td style="color:var(--text-dim);font-family:'Syne',sans-serif;font-size:10px;">Temp °F</td>
+              <td style="color:#fca5a5;">&gt;104 or &lt;96</td>
+              <td style="color:#fdba74;">&gt;100.4 or &lt;97</td>
+              <td style="color:#86efac;">97–99°F</td>
+            </tr>
+            <tr>
+              <td style="color:var(--text-dim);font-family:'Syne',sans-serif;font-size:10px;">GCS</td>
+              <td style="color:#fca5a5;">≤8</td>
+              <td style="color:#fdba74;">9–13</td>
+              <td style="color:#86efac;">14–15</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CRITICAL FLAGS -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-header-icon">⚡</span>
+        <span class="card-title">Critical Symptom Flags — Instant ESI Override</span>
+      </div>
+      <div class="card-body">
+        <div style="font-size:10px;color:var(--text-muted);margin-bottom:8px;">Check any that apply. These override acuity scoring.</div>
+        <div class="flag-list">
+
+          <div style="margin-bottom:4px;" class="section-tag">🔴 ESI-1 — Immediate / Life-Saving Intervention Required Now</div>
+
+          <label class="flag-item level1">
+            <input type="checkbox" onchange="calculateESI()" data-level="1">
+            <span class="flag-text">Cardiac / respiratory arrest — pulseless, apneic</span>
+            <span class="flag-level l1">ESI-1</span>
+          </label>
+          <label class="flag-item level1">
+            <input type="checkbox" onchange="calculateESI()" data-level="1">
+            <span class="flag-text">Severe respiratory distress — unable to speak, retracting, cyanotic</span>
+            <span class="flag-level l1">ESI-1</span>
+          </label>
+          <label class="flag-item level1">
+            <input type="checkbox" onchange="calculateESI()" data-level="1">
+            <span class="flag-text">Active airway compromise / complete obstruction</span>
+            <span class="flag-level l1">ESI-1</span>
+          </label>
+          <label class="flag-item level1">
+            <input type="checkbox" onchange="calculateESI()" data-level="1">
+            <span class="flag-text">GCS ≤8 / Unresponsive or unconscious</span>
+            <span class="flag-level l1">ESI-1</span>
+          </label>
+          <label class="flag-item level1">
+            <input type="checkbox" onchange="calculateESI()" data-level="1">
+            <span class="flag-text">Uncontrolled hemorrhage — active exsanguination</span>
+            <span class="flag-level l1">ESI-1</span>
+          </label>
+          <label class="flag-item level1">
+            <input type="checkbox" onchange="calculateESI()" data-level="1">
+            <span class="flag-text">Active seizure / status epilepticus</span>
+            <span class="flag-level l1">ESI-1</span>
+          </label>
+
+          <div style="margin:6px 0 4px;" class="section-tag">🟠 ESI-2 — High Risk / Could Rapidly Deteriorate</div>
+
+          <label class="flag-item level2">
+            <input type="checkbox" onchange="calculateESI()" data-level="2">
+            <span class="flag-text">Suspected STEMI — crushing chest pain, diaphoresis, radiation to arm/jaw</span>
+            <span class="flag-level l2">ESI-2</span>
+          </label>
+          <label class="flag-item level2">
+            <input type="checkbox" onchange="calculateESI()" data-level="2">
+            <span class="flag-text">Acute stroke — facial droop, arm drift, speech change (FAST+)</span>
+            <span class="flag-level l2">ESI-2</span>
+          </label>
+          <label class="flag-item level2">
+            <input type="checkbox" onchange="calculateESI()" data-level="2">
+            <span class="flag-text">Anaphylaxis — hives + wheezing, throat tightness, hypotension</span>
+            <span class="flag-level l2">ESI-2</span>
+          </label>
+          <label class="flag-item level2">
+            <input type="checkbox" onchange="calculateESI()" data-level="2">
+            <span class="flag-text">Thunderclap headache — "worst headache of my life"</span>
+            <span class="flag-level l2">ESI-2</span>
+          </label>
+          <label class="flag-item level2">
+            <input type="checkbox" onchange="calculateESI()" data-level="2">
+            <span class="flag-text">Sepsis — suspected infection + fever/hypothermia + tachycardia/hypotension</span>
+            <span class="flag-level l2">ESI-2</span>
+          </label>
+          <label class="flag-item level2">
+            <input type="checkbox" onchange="calculateESI()" data-level="2">
+            <span class="flag-text">New neurological deficit — hemiplegia, vision loss, aphasia</span>
+            <span class="flag-level l2">ESI-2</span>
+          </label>
+          <label class="flag-item level2">
+            <input type="checkbox" onchange="calculateESI()" data-level="2">
+            <span class="flag-text">Aortic dissection risk — tearing chest/back pain, BP differential</span>
+            <span class="flag-level l2">ESI-2</span>
+          </label>
+          <label class="flag-item level2">
+            <input type="checkbox" onchange="calculateESI()" data-level="2">
+            <span class="flag-text">DKA / severe metabolic emergency — Kussmaul breathing, fruity breath</span>
+            <span class="flag-level l2">ESI-2</span>
+          </label>
+          <label class="flag-item level2">
+            <input type="checkbox" onchange="calculateESI()" data-level="2">
+            <span class="flag-text">OB emergency — active labor, late pregnancy complication, eclampsia</span>
+            <span class="flag-level l2">ESI-2</span>
+          </label>
+          <label class="flag-item level2">
+            <input type="checkbox" onchange="calculateESI()" data-level="2">
+            <span class="flag-text">High-risk mechanism — fall &gt;20ft, high-speed MVC, penetrating torso trauma</span>
+            <span class="flag-level l2">ESI-2</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- BE-FAST STROKE ASSESSMENT -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-header-icon">🧠</span>
+        <span class="card-title">BE-FAST Stroke Assessment</span>
+      </div>
+      <div class="card-body">
+        <div style="font-size:10px;color:var(--text-muted);margin-bottom:10px;">
+          Any positive finding = <strong style="color:var(--level1);">STROKE ALERT</strong> — activate protocol, note last-known-well time, CT head STAT.
+        </div>
+
+        <div class="befast-grid">
+
+          <!-- B -->
+          <div class="befast-item" id="bf-B-card">
+            <div class="befast-letter">B</div>
+            <div class="befast-word">Balance</div>
+            <div class="befast-desc">Sudden loss of balance or coordination, unsteady gait, ataxia</div>
+            <select class="befast-select" id="bf-B" onchange="updateBEFAST()">
+              <option value="">— Assess —</option>
+              <option value="neg">✓ Normal — No deficit</option>
+              <option value="pos">⚠ Positive — Loss of balance</option>
+              <option value="unknown">? Unable to assess</option>
+            </select>
+          </div>
+
+          <!-- E -->
+          <div class="befast-item" id="bf-E-card">
+            <div class="befast-letter">E</div>
+            <div class="befast-word">Eyes</div>
+            <div class="befast-desc">Sudden vision change, diplopia, gaze deviation, visual field cut</div>
+            <select class="befast-select" id="bf-E" onchange="updateBEFAST()">
+              <option value="">— Assess —</option>
+              <option value="neg">✓ Normal — No deficit</option>
+              <option value="pos">⚠ Positive — Vision change</option>
+              <option value="unknown">? Unable to assess</option>
+            </select>
+          </div>
+
+          <!-- F -->
+          <div class="befast-item" id="bf-F-card">
+            <div class="befast-letter">F</div>
+            <div class="befast-word">Face</div>
+            <div class="befast-desc">Ask patient to smile — unilateral droop, asymmetry, numbness</div>
+            <select class="befast-select" id="bf-F" onchange="updateBEFAST()">
+              <option value="">— Assess —</option>
+              <option value="neg">✓ Symmetric — No droop</option>
+              <option value="pos">⚠ Positive — Facial droop</option>
+              <option value="unknown">? Unable to assess</option>
+            </select>
+          </div>
+
+          <!-- A -->
+          <div class="befast-item" id="bf-A-card">
+            <div class="befast-letter">A</div>
+            <div class="befast-word">Arms</div>
+            <div class="befast-desc">Both arms raised — does one drift down? Arm weakness or drift</div>
+            <select class="befast-select" id="bf-A" onchange="updateBEFAST()">
+              <option value="">— Assess —</option>
+              <option value="neg">✓ Equal — No drift</option>
+              <option value="pos">⚠ Positive — Arm drift/weakness</option>
+              <option value="unknown">? Unable to assess</option>
+            </select>
+          </div>
+
+          <!-- S -->
+          <div class="befast-item" id="bf-S-card">
+            <div class="befast-letter">S</div>
+            <div class="befast-word">Speech</div>
+            <div class="befast-desc">Slurred, garbled, or absent speech; aphasia; word-finding difficulty</div>
+            <select class="befast-select" id="bf-S" onchange="updateBEFAST()">
+              <option value="">— Assess —</option>
+              <option value="neg">✓ Clear — No deficit</option>
+              <option value="pos">⚠ Positive — Speech abnormal</option>
+              <option value="unknown">? Unable to assess</option>
+            </select>
+          </div>
+
+          <!-- T -->
+          <div class="befast-item" id="bf-T-card">
+            <div class="befast-letter">T</div>
+            <div class="befast-word">Time</div>
+            <div class="befast-desc">Time to call stroke team — record last-known-well time below</div>
+            <select class="befast-select" id="bf-T" onchange="updateBEFAST()">
+              <option value="">— Select —</option>
+              <option value="activate">🚨 Activate Stroke Protocol</option>
+              <option value="monitor">👁 Monitor / Reassess</option>
+              <option value="no-stroke">✓ Stroke unlikely</option>
+            </select>
+          </div>
+
+        </div>
+
+        <!-- Last Known Well -->
+        <div class="befast-lkw">
+          <label>Last Known Well:</label>
+          <input type="time" id="lkw-time" oninput="updateLKW()">
+          <div class="lkw-elapsed" id="lkw-elapsed">—</div>
+        </div>
+
+        <!-- Result Banner -->
+        <div class="befast-result" id="befast-result">
+          Complete BE-FAST assessment above to see stroke risk summary.
+        </div>
+
+        <!-- Stroke protocol info -->
+        <div style="margin-top:8px;font-size:9px;color:var(--text-muted);line-height:1.6;">
+          🕐 <strong>tPA window:</strong> ≤4.5 hrs from last-known-well &nbsp;|&nbsp;
+          🎯 <strong>Thrombectomy:</strong> ≤24 hrs (selected patients) &nbsp;|&nbsp;
+          📞 <strong>NIHSS</strong> by MD on arrival
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="right-col">
+
+    <!-- ACUITY RESULT -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-header-icon">🎯</span>
+        <span class="card-title">Suggested Triage Acuity</span>
+      </div>
+      <div class="card-body">
+        <div class="acuity-result" id="acuity-box">
+          <div class="acuity-num" id="acuity-num" style="color:var(--text-muted);">—</div>
+          <div class="acuity-label" id="acuity-label">Complete the assessment above</div>
+          <div class="acuity-action" id="acuity-action">Chief complaint, vitals, and flags will suggest an ESI level.</div>
+        </div>
+
+        <div style="margin-top:10px;">
+          <div class="alert" id="override-alert"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESOURCE COUNT -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-header-icon">🔬</span>
+        <span class="card-title">Expected Resource Use (ESI 3–5)</span>
+      </div>
+      <div class="card-body">
+        <div class="resource-counter">
+          <button class="resource-btn" onclick="adjustResources(-1)">−</button>
+          <div>
+            <div class="resource-count" id="resource-count">0</div>
+            <div class="resource-label">Resources</div>
+          </div>
+          <button class="resource-btn" onclick="adjustResources(1)">+</button>
+        </div>
+        <div class="resource-hint" id="resource-hint">Resources = labs, imaging, IV fluids/meds, procedures, specialist consults</div>
+        <div style="margin-top:8px;">
+          <div class="alert info show" id="resource-guide">
+            <span>💡</span>
+            <span id="resource-guide-text">Enter resource count to differentiate ESI 3, 4, or 5.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ESI QUICK REFERENCE -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-header-icon">📖</span>
+        <span class="card-title">ESI Decision Reference</span>
+      </div>
+      <div class="card-body">
+        <div class="quick-ref-grid">
+          <div class="ref-row l1">
+            <div class="ref-num c1">1</div>
+            <div class="ref-text"><strong style="color:#fca5a5;">IMMEDIATE</strong> — Needs life-saving intervention NOW. No wait. Bring to room immediately. Examples: cardiac arrest, airway obstruction, active seizure, unresponsive.</div>
+          </div>
+          <div class="ref-row l2">
+            <div class="ref-num c2">2</div>
+            <div class="ref-text"><strong style="color:#fdba74;">EMERGENT</strong> — High risk situation OR confused/lethargic/disoriented OR severe pain/distress. Should not wait. STEMI, stroke, anaphylaxis, sepsis.</div>
+          </div>
+          <div class="ref-row l3">
+            <div class="ref-num c3">3</div>
+            <div class="ref-text"><strong style="color:#fef08a;">URGENT</strong> — Stable but needs ≥2 resources. Vitals in normal range. Can wait but needs monitoring. Most admitted patients start here.</div>
+          </div>
+          <div class="ref-row" style="border-left-color:var(--level4)">
+            <div class="ref-num" style="color:var(--level4)">4</div>
+            <div class="ref-text"><strong style="color:#86efac;">LESS URGENT</strong> — Stable, needs exactly 1 resource. Simple laceration, possible UTI, sprain with x-ray needed.</div>
+          </div>
+          <div class="ref-row" style="border-left-color:var(--level5)">
+            <div class="ref-num" style="color:var(--level5)">5</div>
+            <div class="ref-text"><strong style="color:#93c5fd;">NON-URGENT</strong> — Stable, no resources needed. Prescription refill, minor complaint, chronic issue, wound recheck.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HIGH RISK POPULATIONS -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-header-icon">⚠️</span>
+        <span class="card-title">High-Risk Populations — Bump Up One Level</span>
+      </div>
+      <div class="card-body">
+        <div class="flag-list">
+          <label class="flag-item" style="border-left-color:var(--level2)">
+            <input type="checkbox" onchange="calculateESI()">
+            <span class="flag-text" style="font-size:10px;">Immunocompromised (chemo, HIV, transplant, steroids)</span>
+          </label>
+          <label class="flag-item" style="border-left-color:var(--level2)">
+            <input type="checkbox" onchange="calculateESI()">
+            <span class="flag-text" style="font-size:10px;">Age &lt;3 months with fever ≥100.4°F</span>
+          </label>
+          <label class="flag-item" style="border-left-color:var(--level2)">
+            <input type="checkbox" onchange="calculateESI()">
+            <span class="flag-text" style="font-size:10px;">Dialysis patient / End-stage renal disease</span>
+          </label>
+          <label class="flag-item" style="border-left-color:var(--level2)">
+            <input type="checkbox" onchange="calculateESI()">
+            <span class="flag-text" style="font-size:10px;">Anticoagulation therapy (warfarin, NOAC) + any trauma/fall</span>
+          </label>
+          <label class="flag-item" style="border-left-color:var(--level2)">
+            <input type="checkbox" onchange="calculateESI()">
+            <span class="flag-text" style="font-size:10px;">Diabetic with foot wound / suspected infection</span>
+          </label>
+          <label class="flag-item" style="border-left-color:var(--level2)">
+            <input type="checkbox" onchange="calculateESI()">
+            <span class="flag-text" style="font-size:10px;">Prior cardiac history presenting with vague symptoms</span>
+          </label>
+        </div>
+        <div style="margin-top:8px;font-size:9px;color:var(--text-muted);line-height:1.5;">
+          ⚠️ Clinical judgment always overrides the suggested level. These are aids, not replacements for nurse assessment.
+        </div>
+      </div>
+    </div>
+
+    <!-- RESET -->
+    <button class="btn-reset" onclick="resetAll()">⟳ Reset / New Patient</button>
+
+  </div>
+</div>
+
+<script>
+  // THEME
+  function applyTheme(theme) {
+    const root = document.documentElement;
+    if (theme === 'light') {
+      root.classList.add('light');
+      document.getElementById('theme-select').style.color = '#fff';
+    } else {
+      root.classList.remove('light');
+    }
+    localStorage.setItem('esi-theme', theme);
+    const meta = document.getElementById('theme-color-meta');
+    if (meta) meta.content = theme === 'light' ? '#1e3a5f' : '#0f172a';
+  }
+
+  // On load, restore saved theme
+  (function() {
+    const saved = localStorage.getItem('esi-theme') || 'dark';
+    document.getElementById('theme-select').value = saved;
+    applyTheme(saved);
+  })();
+
+  // CLOCK
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    const s = String(now.getSeconds()).padStart(2,'0');
+    document.getElementById('clock').textContent = `${h}:${m}:${s}`;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // RESOURCE COUNT
+  let resourceCount = 0;
+  function adjustResources(delta) {
+    resourceCount = Math.max(0, resourceCount + delta);
+    document.getElementById('resource-count').textContent = resourceCount;
+    calculateESI();
+  }
+
+  // CC CATEGORY LOGIC
+  const ccData = {
+    'cardiac-arrest': { level: 1, msg: '🔴 IMMEDIATE: Cardiac/Respiratory Arrest — Life-saving intervention required NOW. Activate code team.' },
+    'respiratory-arrest': { level: 1, msg: '🔴 IMMEDIATE: Respiratory Arrest — Airway management required NOW.' },
+    'stroke': { level: 2, msg: '🟠 STROKE ALERT: Activate stroke protocol. Note last-known-well time. CT non-contrast head STAT.' },
+    'stemi': { level: 2, msg: '🟠 STEMI ALERT: 12-lead ECG within 10 minutes. Cardiology notification STAT.' },
+    'anaphylaxis': { level: 2, msg: '🟠 ANAPHYLAXIS: Epinephrine 0.3–0.5mg IM (lateral thigh) STAT. Airway assessment.' },
+    'severe-sepsis': { level: 2, msg: '🟠 SEPSIS ALERT: Sepsis bundle. Blood cultures x2, lactate, broad-spectrum antibiotics within 1 hour.' },
+    'overdose': { level: 2, msg: '🟠 OVERDOSE: Airway, breathing, circulation assessment. Naloxone if opioid suspected.' },
+    'trauma-major': { level: 2, msg: '🟠 MAJOR TRAUMA: Activate trauma team. Primary survey, c-spine precautions.' },
+    'airway': { level: 1, msg: '🔴 AIRWAY EMERGENCY: Airway compromise — RSI setup, anesthesia/RT notification NOW.' },
+    'hemorrhage': { level: 1, msg: '🔴 HEMORRHAGE: Direct pressure, tourniquet if extremity. Type & crossmatch STAT.' },
+    'eclampsia': { level: 1, msg: '🔴 ECLAMPSIA: Magnesium sulfate, seizure precautions, OB STAT, fetal monitoring.' },
+    'chest-pain-gen': { level: 2, msg: '🟠 Chest pain: 12-lead ECG within 10 min. Serial troponins. Consider ESI-1 if unstable.' },
+    'dyspnea': { level: 2, msg: '🟠 Dyspnea: Assess work of breathing. SpO₂, RR critical. Consider PE, CHF, pneumothorax.' },
+    'syncope': { level: 2, msg: '🟠 Syncope: Cardiac monitoring, orthostatic vitals, 12-lead. Consider cardiac arrhythmia, PE.' },
+    'altered-ms': { level: 2, msg: '🟠 Altered MS: Glucose check STAT. Consider stroke, sepsis, metabolic, toxicologic.' },
+    'severe-pain': { level: 2, msg: '🟠 Severe pain: Assess for time-sensitive etiology. Do not delay secondary survey.' },
+    'headache-thunder': { level: 2, msg: '🟠 THUNDERCLAP HA: Subarachnoid hemorrhage until proven otherwise. CT head STAT.' },
+    'abd-pain-severe': { level: 2, msg: '🟠 Severe abdominal pain: Consider AAA (elderly), ectopic (female reproductive age), ischemia.' },
+    'gi-bleed': { level: 2, msg: '🟠 GI Bleed: 2 large-bore IVs, type & screen, hemodynamic monitoring.' },
+    'limb-threat': { level: 2, msg: '🟠 Limb-threatening: Vascular surgery notification. Assess 6Ps (pain, pallor, pulselessness, paresthesia, paralysis, poikilothermia).' },
+    'psych-si': { level: 2, msg: '🟠 Suicidal Ideation: 1:1 monitoring, remove belongings, psychiatric evaluation.' },
+  };
+
+  function updateCC() {
+    const cc = document.getElementById('cc-category').value;
+    const alertEl = document.getElementById('cc-alert');
+    if (ccData[cc]) {
+      alertEl.textContent = ccData[cc].msg;
+      alertEl.classList.add('show');
+    } else {
+      alertEl.textContent = '';
+      alertEl.classList.remove('show');
+    }
+    calculateESI();
+  }
+
+  // VITAL CHECKING
+  function checkVitals() {
+    const hr = parseFloat(document.getElementById('hr').value);
+    const rr = parseFloat(document.getElementById('rr').value);
+    const spo2 = parseFloat(document.getElementById('spo2').value);
+    const sbp = parseFloat(document.getElementById('sbp').value);
+    const temp = parseFloat(document.getElementById('temp').value);
+    const gcs = parseFloat(document.getElementById('gcs').value);
+
+    let critCount = 0;
+    let warnCount = 0;
+    let critMessages = [];
+
+    function setVitalStatus(id, cardId, val, critLow, critHigh, warnLow, warnHigh, label) {
+      const card = document.getElementById(cardId);
+      const status = document.getElementById(id + '-status');
+      if (isNaN(val)) {
+        card.className = 'vital-card';
+        status.textContent = '';
+        status.className = 'vital-status';
+        return 'normal';
+      }
+      if (val <= critLow || val >= critHigh) {
+        card.className = 'vital-card crit';
+        status.textContent = '⚠ CRITICAL';
+        status.className = 'vital-status crit';
+        critCount++;
+        critMessages.push(`${label}: ${val}`);
+        return 'crit';
+      } else if (val < warnLow || val > warnHigh) {
+        card.className = 'vital-card warn';
+        status.textContent = '▲ ABNORMAL';
+        status.className = 'vital-status warn';
+        warnCount++;
+        return 'warn';
+      } else {
+        card.className = 'vital-card ok';
+        status.textContent = '✓ Normal';
+        status.className = 'vital-status ok';
+        return 'normal';
+      }
+    }
+
+    setVitalStatus('hr', 'hr-card', hr, 40, 151, 60, 101, 'HR');
+    setVitalStatus('rr', 'rr-card', rr, 8, 31, 12, 21, 'RR');
+
+    // SpO2 inverted
+    const spo2Card = document.getElementById('spo2-card');
+    const spo2Status = document.getElementById('spo2-status');
+    if (!isNaN(spo2)) {
+      if (spo2 < 90) {
+        spo2Card.className = 'vital-card crit';
+        spo2Status.textContent = '⚠ CRITICAL';
+        spo2Status.className = 'vital-status crit';
+        critCount++;
+        critMessages.push(`SpO₂: ${spo2}%`);
+      } else if (spo2 < 95) {
+        spo2Card.className = 'vital-card warn';
+        spo2Status.textContent = '▲ ABNORMAL';
+        spo2Status.className = 'vital-status warn';
+        warnCount++;
+      } else {
+        spo2Card.className = 'vital-card ok';
+        spo2Status.textContent = '✓ Normal';
+        spo2Status.className = 'vital-status ok';
+      }
+    } else {
+      spo2Card.className = 'vital-card';
+      spo2Status.textContent = '';
+    }
+
+    setVitalStatus('sbp', 'sbp-card', sbp, 80, 201, 90, 161, 'SBP');
+    setVitalStatus('temp', 'temp-card', temp, 96, 104.1, 97, 100.5, 'Temp');
+
+    // GCS inverted
+    const gcsCard = document.getElementById('gcs-card');
+    const gcsStatus = document.getElementById('gcs-status');
+    if (!isNaN(gcs)) {
+      if (gcs <= 8) {
+        gcsCard.className = 'vital-card crit';
+        gcsStatus.textContent = '⚠ CRITICAL';
+        gcsStatus.className = 'vital-status crit';
+        critCount++;
+        critMessages.push(`GCS: ${gcs}`);
+      } else if (gcs <= 13) {
+        gcsCard.className = 'vital-card warn';
+        gcsStatus.textContent = '▲ ABNORMAL';
+        gcsStatus.className = 'vital-status warn';
+        warnCount++;
+      } else {
+        gcsCard.className = 'vital-card ok';
+        gcsStatus.textContent = '✓ Normal';
+        gcsStatus.className = 'vital-status ok';
+      }
+    } else {
+      gcsCard.className = 'vital-card';
+      gcsStatus.textContent = '';
+    }
+
+    const vitalAlert = document.getElementById('vital-alert');
+    if (critCount > 0) {
+      vitalAlert.className = 'alert critical show';
+      vitalAlert.innerHTML = `<span>⚠️</span><span><strong>CRITICAL VITALS:</strong> ${critMessages.join(', ')} — Consider ESI-1 or ESI-2. Do not leave patient unattended.</span>`;
+    } else if (warnCount > 0) {
+      vitalAlert.className = 'alert warning show';
+      vitalAlert.innerHTML = `<span>▲</span><span><strong>Abnormal vitals detected</strong> — reassess trend and consider bumping acuity.</span>`;
+    } else {
+      vitalAlert.className = 'alert';
+    }
+
+    calculateESI();
+    return { critCount, warnCount };
+  }
+
+  // ESI CALCULATION
+  function calculateESI() {
+    const cc = document.getElementById('cc-category').value;
+    const pain = parseInt(document.getElementById('pain-scale').value) || 0;
+    const distress = document.getElementById('distress').value;
+    const mentalStatus = document.getElementById('mental-status').value;
+    const ageGroup = document.getElementById('age-group').value;
+
+    const hr = parseFloat(document.getElementById('hr').value);
+    const rr = parseFloat(document.getElementById('rr').value);
+    const spo2 = parseFloat(document.getElementById('spo2').value);
+    const sbp = parseFloat(document.getElementById('sbp').value);
+    const temp = parseFloat(document.getElementById('temp').value);
+    const gcs = parseFloat(document.getElementById('gcs').value);
+
+    // Check ESI-1 critical flags
+    const level1Checks = document.querySelectorAll('input[data-level="1"]');
+    let isLevel1 = false;
+    level1Checks.forEach(cb => { if (cb.checked) isLevel1 = true; });
+
+    // Check ESI-2 flags
+    const level2Checks = document.querySelectorAll('input[data-level="2"]');
+    let isLevel2 = false;
+    level2Checks.forEach(cb => { if (cb.checked) isLevel2 = true; });
+
+    // CC-based level
+    let ccLevel = 0;
+    if (ccData[cc]) ccLevel = ccData[cc].level;
+
+    // Vital signs check
+    let vitalCrit = false;
+    let vitalWarn = false;
+    if (!isNaN(hr) && (hr < 40 || hr > 150)) vitalCrit = true;
+    if (!isNaN(rr) && (rr < 8 || rr > 30)) vitalCrit = true;
+    if (!isNaN(spo2) && spo2 < 90) vitalCrit = true;
+    if (!isNaN(sbp) && (sbp < 80 || sbp > 200)) vitalCrit = true;
+    if (!isNaN(temp) && (temp < 96 || temp > 104)) vitalCrit = true;
+    if (!isNaN(gcs) && gcs <= 8) vitalCrit = true;
+
+    if (!isNaN(hr) && (hr < 60 || hr > 100)) vitalWarn = true;
+    if (!isNaN(rr) && (rr < 12 || rr > 20)) vitalWarn = true;
+    if (!isNaN(spo2) && spo2 < 95) vitalWarn = true;
+    if (!isNaN(sbp) && (sbp < 90 || sbp > 160)) vitalWarn = true;
+    if (!isNaN(temp) && (temp < 97 || temp > 100.4)) vitalWarn = true;
+    if (!isNaN(gcs) && gcs < 15) vitalWarn = true;
+
+    // Mental status
+    let msLevel = 0;
+    if (mentalStatus === 'unconscious') msLevel = 1;
+    else if (mentalStatus === 'lethargic' || mentalStatus === 'altered' || mentalStatus === 'confused') msLevel = 2;
+
+    // Distress
+    let distressLevel = 0;
+    if (distress === 'critical') distressLevel = 1;
+    else if (distress === 'severe') distressLevel = 2;
+
+    // Age special cases
+    if (ageGroup === 'neonate' || ageGroup === 'infant') {
+      if (!isNaN(temp) && temp >= 100.4) isLevel2 = true;
+    }
+
+    // Determine ESI
+    let esi = 0;
+    let reason = '';
+
+    if (isLevel1 || ccLevel === 1 || msLevel === 1 || distressLevel === 1 || vitalCrit) {
+      esi = 1;
+      if (vitalCrit && !isLevel1) reason = 'Critical vital signs detected.';
+      else reason = 'Life-saving intervention required immediately.';
+    } else if (isLevel2 || ccLevel === 2 || msLevel === 2 || distressLevel === 2 || pain >= 9) {
+      esi = 2;
+      reason = 'High-risk situation or significant distress. Should not wait.';
+    } else if (pain >= 7 || vitalWarn) {
+      esi = 2;
+      reason = 'Severe pain or abnormal vitals — consider ESI-2.';
+    } else {
+      // ESI 3/4/5 based on resource use
+      if (resourceCount === 0) {
+        esi = 5;
+        reason = 'Stable with no resources anticipated.';
+      } else if (resourceCount === 1) {
+        esi = 4;
+        reason = 'Stable, 1 resource anticipated.';
+      } else {
+        esi = 3;
+        reason = `Stable, ${resourceCount} resources anticipated.`;
+      }
+    }
+
+    renderESI(esi, reason);
+  }
+
+  const esiData = {
+    1: {
+      color: 'l1',
+      title: 'IMMEDIATE',
+      action: 'Bring to resuscitation room NOW. Physician at bedside immediately. All resources mobilized.',
+      time: '⏱ Seen: IMMEDIATELY — 0 min wait'
+    },
+    2: {
+      color: 'l2',
+      title: 'EMERGENT',
+      action: 'Patient should NOT wait. Place in room immediately. Physician notification within minutes.',
+      time: '⏱ Goal: Physician contact ≤10 min'
+    },
+    3: {
+      color: 'l3',
+      title: 'URGENT',
+      action: 'Stable but multiple resources needed. Monitor vitals. Reassess if condition changes.',
+      time: '⏱ Acceptable wait: 30–60 min'
+    },
+    4: {
+      color: 'l4',
+      title: 'LESS URGENT',
+      action: 'Stable, one resource expected. Can wait safely with periodic reassessment.',
+      time: '⏱ Acceptable wait: 1–2 hours'
+    },
+    5: {
+      color: 'l5',
+      title: 'NON-URGENT',
+      action: 'No resources expected. Consider fast-track or discharge teaching.',
+      time: '⏱ Acceptable wait: 2–4 hours'
+    }
+  };
+
+  function renderESI(level, reason) {
+    const box = document.getElementById('acuity-box');
+    const num = document.getElementById('acuity-num');
+    const label = document.getElementById('acuity-label');
+    const action = document.getElementById('acuity-action');
+    const overrideAlert = document.getElementById('override-alert');
+    const guideText = document.getElementById('resource-guide-text');
+
+    if (!level) {
+      box.className = 'acuity-result';
+      num.style.color = 'var(--text-muted)';
+      num.textContent = '—';
+      label.textContent = 'Complete the assessment';
+      action.textContent = 'Fill in chief complaint, vitals, and flags.';
+      overrideAlert.className = 'alert';
+      return;
+    }
+
+    const d = esiData[level];
+    box.className = `acuity-result ${d.color}`;
+
+    const colors = { 1: 'var(--level1)', 2: 'var(--level2)', 3: 'var(--level3)', 4: 'var(--level4)', 5: 'var(--level5)' };
+    num.style.color = colors[level];
+    num.textContent = `ESI ${level}`;
+    label.textContent = d.title;
+    action.innerHTML = `${d.action}<br><span class="level-time">${d.time}</span>`;
+
+    if (level <= 2) {
+      overrideAlert.className = `alert ${level === 1 ? 'critical' : 'warning'} show`;
+      overrideAlert.innerHTML = `<span>${level === 1 ? '🚨' : '⚠️'}</span><span><strong>${reason}</strong>${level === 1 ? ' Do NOT delay.' : ''}</span>`;
+    } else {
+      overrideAlert.className = 'alert';
+    }
+
+    // Resource guide
+    if (level >= 3) {
+      const hints = {
+        3: '≥2 resources = ESI-3. Common: CBC + CMP + CT = 3 resources.',
+        4: '1 resource = ESI-4. Example: X-ray only, or UA only.',
+        5: '0 resources = ESI-5. Example: prescription refill, wound check.'
+      };
+      guideText.textContent = hints[level] || '';
+    }
+  }
+
+  function resetAll() {
+    document.querySelectorAll('select').forEach(s => {
+      if (s.id !== 'theme-select') s.value = '';
+    });
+    document.querySelectorAll('input[type="number"]').forEach(i => i.value = '');
+    document.querySelectorAll('input[type="checkbox"]').forEach(c => c.checked = false);
+    document.querySelectorAll('input[type="time"]').forEach(i => i.value = '');
+    resourceCount = 0;
+    document.getElementById('resource-count').textContent = '0';
+    document.getElementById('cc-alert').classList.remove('show');
+    document.getElementById('vital-alert').className = 'alert';
+    document.getElementById('override-alert').className = 'alert';
+
+    ['hr-card','rr-card','spo2-card','sbp-card','temp-card','gcs-card'].forEach(id => {
+      document.getElementById(id).className = 'vital-card';
+    });
+    ['hr-status','rr-status','spo2-status','sbp-status','temp-status','gcs-status'].forEach(id => {
+      document.getElementById(id).textContent = '';
+      document.getElementById(id).className = 'vital-status';
+    });
+
+    // Reset BE-FAST
+    ['B','E','F','A','S','T'].forEach(l => {
+      const card = document.getElementById(`bf-${l}-card`);
+      const sel  = document.getElementById(`bf-${l}`);
+      if (card) card.className = 'befast-item';
+      if (sel)  { sel.className = 'befast-select'; }
+    });
+    document.getElementById('befast-result').className = 'befast-result';
+    document.getElementById('befast-result').textContent = 'Complete BE-FAST assessment above to see stroke risk summary.';
+    document.getElementById('lkw-elapsed').textContent = '—';
+    document.getElementById('lkw-elapsed').className = 'lkw-elapsed';
+
+    renderESI(0, '');
+    document.getElementById('resource-guide-text').textContent = 'Enter resource count to differentiate ESI 3, 4, or 5.';
+  }
+
+  // BE-FAST LOGIC
+  function updateBEFAST() {
+    const fields = ['B','E','F','A','S'];
+    let positiveCount = 0;
+    let assessedCount = 0;
+    let positiveLetters = [];
+
+    fields.forEach(l => {
+      const val = document.getElementById(`bf-${l}`).value;
+      const card = document.getElementById(`bf-${l}-card`);
+      const sel  = document.getElementById(`bf-${l}`);
+
+      if (val === 'pos') {
+        card.className = 'befast-item positive';
+        sel.className  = 'befast-select pos';
+        positiveCount++;
+        assessedCount++;
+        positiveLetters.push(l);
+      } else if (val === 'neg') {
+        card.className = 'befast-item';
+        sel.className  = 'befast-select neg';
+        assessedCount++;
+      } else if (val === 'unknown') {
+        card.className = 'befast-item';
+        sel.className  = 'befast-select';
+        assessedCount++;
+      } else {
+        card.className = 'befast-item';
+        sel.className  = 'befast-select';
+      }
+    });
+
+    // T field styling
+    const tVal = document.getElementById('bf-T').value;
+    const tCard = document.getElementById('bf-T-card');
+    const tSel  = document.getElementById('bf-T');
+    if (tVal === 'activate') {
+      tCard.className = 'befast-item positive';
+      tSel.className  = 'befast-select pos';
+    } else if (tVal === 'monitor') {
+      tCard.className = 'befast-item';
+      tSel.className  = 'befast-select warning-val';
+    } else if (tVal === 'no-stroke') {
+      tCard.className = 'befast-item';
+      tSel.className  = 'befast-select neg';
+    } else {
+      tCard.className = 'befast-item';
+      tSel.className  = 'befast-select';
+    }
+
+    // Result banner
+    const result = document.getElementById('befast-result');
+    if (positiveCount >= 1) {
+      result.className = 'befast-result stroke-alert';
+      result.innerHTML = `🚨 <strong>STROKE ALERT — ${positiveCount} positive finding${positiveCount > 1 ? 's' : ''} (${positiveLetters.join(', ')})</strong><br>Activate stroke protocol · CT head STAT · Neurology NOW · Record LKW time`;
+      autoFlagStroke(true);
+    } else if (assessedCount >= 3 && positiveCount === 0) {
+      result.className = 'befast-result negative';
+      result.innerHTML = `✓ All assessed findings negative — stroke less likely based on BE-FAST. Continue clinical assessment.`;
+      autoFlagStroke(false);
+    } else if (assessedCount > 0) {
+      result.className = 'befast-result possible';
+      result.innerHTML = `▲ Assessment in progress — ${assessedCount} of 5 fields completed. Complete all fields.`;
+      autoFlagStroke(false);
+    } else {
+      result.className = 'befast-result';
+      result.textContent = 'Complete BE-FAST assessment above to see stroke risk summary.';
+      autoFlagStroke(false);
+    }
+
+    updateLKW();
+  }
+
+  function autoFlagStroke(isPositive) {
+    const checkboxes = document.querySelectorAll('input[data-level="2"]');
+    checkboxes.forEach(cb => {
+      const label = cb.closest('label');
+      if (label && label.querySelector('.flag-text') &&
+          label.querySelector('.flag-text').textContent.includes('Acute stroke')) {
+        cb.checked = isPositive;
+      }
+    });
+    calculateESI();
+  }
+
+  function updateLKW() {
+    const lkwInput = document.getElementById('lkw-time').value;
+    const elapsed  = document.getElementById('lkw-elapsed');
+    if (!lkwInput) { elapsed.textContent = '—'; elapsed.className = 'lkw-elapsed'; return; }
+
+    const now = new Date();
+    const [h, m] = lkwInput.split(':').map(Number);
+    const lkw = new Date();
+    lkw.setHours(h, m, 0, 0);
+    if (lkw > now) lkw.setDate(lkw.getDate() - 1);
+
+    const diffMs  = now - lkw;
+    const diffMin = Math.floor(diffMs / 60000);
+    const hrs     = Math.floor(diffMin / 60);
+    const mins    = diffMin % 60;
+    const display = hrs > 0 ? `${hrs}h ${mins}m ago` : `${mins}m ago`;
+
+    elapsed.textContent = display;
+    if (diffMin <= 270) {
+      elapsed.className = 'lkw-elapsed urgent';
+    } else if (diffMin <= 1440) {
+      elapsed.className = 'lkw-elapsed warning';
+    } else {
+      elapsed.className = 'lkw-elapsed ok';
+    }
+  }
+
+  setInterval(updateLKW, 60000);
+
+  // ── PWA: SERVICE WORKER ──────────────────────────────────────
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js')
+        .catch(err => console.warn('SW registration failed:', err));
+    });
+  }
+
+  // ── PWA: INSTALL PROMPT (Android / Desktop Chrome) ──────────
+  let deferredPrompt = null;
+
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    // Only show if not previously dismissed this session
+    if (!sessionStorage.getItem('install-dismissed')) {
+      document.getElementById('install-banner').classList.add('visible');
+      document.body.classList.add('show-install-banner');
+    }
+  });
+
+  window.addEventListener('appinstalled', () => {
+    document.getElementById('install-banner').classList.remove('visible');
+    document.body.classList.remove('show-install-banner');
+    deferredPrompt = null;
+  });
+
+  function installApp() {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => {
+      deferredPrompt = null;
+      document.getElementById('install-banner').classList.remove('visible');
+      document.body.classList.remove('show-install-banner');
+    });
+  }
+
+  function dismissInstall() {
+    document.getElementById('install-banner').classList.remove('visible');
+    document.body.classList.remove('show-install-banner');
+    sessionStorage.setItem('install-dismissed', '1');
+  }
+
+  // ── PWA: iOS INSTALL HINT ────────────────────────────────────
+  function isIos() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent);
+  }
+  function isInStandaloneMode() {
+    return ('standalone' in window.navigator) && window.navigator.standalone;
+  }
+
+  if (isIos() && !isInStandaloneMode() && !sessionStorage.getItem('ios-hint-dismissed')) {
+    // Small delay so the page renders first
+    setTimeout(() => {
+      document.getElementById('ios-hint').classList.add('visible');
+      document.body.classList.add('show-install-banner');
+    }, 2500);
+  }
+
+  function dismissIosHint() {
+    document.getElementById('ios-hint').classList.remove('visible');
+    document.body.classList.remove('show-install-banner');
+    sessionStorage.setItem('ios-hint-dismissed', '1');
+  }
+</script>
+</body>
+</html>
